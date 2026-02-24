@@ -44,6 +44,12 @@ create table public.listens (
   unique(listener_id, target_id)
 );
 
+-- Index for reciprocal opt-in lookup in matching trigger
+create index listens_target_listener_idx on public.listens(target_id, listener_id);
+
+-- Index for message retrieval by match
+create index messages_match_id_idx on public.messages(match_id);
+
 -- Matches (mutual opt-in)
 create table public.matches (
   id uuid default uuid_generate_v4() primary key,
@@ -75,7 +81,7 @@ create table public.review_queue (
   id uuid default uuid_generate_v4() primary key,
   user_id uuid references public.users(id) on delete cascade not null,
   reason text not null check (reason in ('auto_flagged', 'reported')),
-  reporter_id uuid references public.users(id),
+  reporter_id uuid references public.users(id) on delete set null,
   transcript text,
   flags jsonb default '{}',
   reviewed_by uuid references auth.users(id),

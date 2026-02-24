@@ -5,19 +5,25 @@ declare
   v_user_a uuid;
   v_user_b uuid;
 begin
-  -- Only act when opted_in becomes true
   if new.opted_in = false then
     return new;
   end if;
 
-  -- Check if the other person has also opted in
   if exists (
     select 1 from public.listens
     where listener_id = new.target_id
       and target_id = new.listener_id
       and opted_in = true
   ) then
-    -- Normalise order to satisfy unique constraint (user_a < user_b)
+    -- Check neither user has blocked the other
+    if exists (
+      select 1 from public.blocks
+      where (blocker_id = new.listener_id and blocked_id = new.target_id)
+         or (blocker_id = new.target_id and blocked_id = new.listener_id)
+    ) then
+      return new;
+    end if;
+
     v_user_a := least(new.listener_id, new.target_id);
     v_user_b := greatest(new.listener_id, new.target_id);
 
