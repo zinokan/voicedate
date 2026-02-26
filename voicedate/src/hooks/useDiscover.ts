@@ -47,13 +47,25 @@ export function useDiscover() {
 
   async function recordListen(targetUserId: string, optedIn: boolean) {
     const { data: { user } } = await supabase.auth.getUser()
-    await supabase.from('listens').upsert({
+
+    // Optimistic update: remove from view immediately for snappy UX
+    const removedIntro = intros.find(i => i.users.id === targetUserId)
+    setIntros(prev => prev.filter(i => i.users.id !== targetUserId))
+    setListenCount(c => c + 1)
+
+    const { error } = await supabase.from('listens').upsert({
       listener_id: user!.id,
       target_id: targetUserId,
       opted_in: optedIn,
     })
-    setIntros(prev => prev.filter(i => i.users.id !== targetUserId))
-    setListenCount(c => c + 1)
+
+    if (error) {
+      // Rollback optimistic update on failure
+      if (removedIntro) setIntros(prev => [removedIntro, ...prev])
+      setListenCount(c => c - 1)
+      // Silent failure — user can retry by seeing the intro again
+      console.warn('Failed to record listen:', error.message)
+    }
   }
 
   return { intros, loading, listenCount, dailyLimit: DAILY_LIMIT, recordListen, reload: loadIntros }

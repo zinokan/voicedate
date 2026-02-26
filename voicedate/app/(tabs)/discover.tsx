@@ -6,6 +6,7 @@ import { useDiscover, IntroCard } from '../../src/hooks/useDiscover'
 export default function DiscoverScreen() {
   const { intros, loading, listenCount, dailyLimit, recordListen } = useDiscover()
   const [isPlaying, setIsPlaying] = useState(false)
+  const [acting, setActing] = useState(false)
   const soundRef = useRef<Audio.Sound | null>(null)
 
   useEffect(() => {
@@ -23,9 +24,12 @@ export default function DiscoverScreen() {
   }
 
   async function handleAction(card: IntroCard, optedIn: boolean) {
+    if (acting) return
+    setActing(true)
     await soundRef.current?.stopAsync()
     setIsPlaying(false)
     await recordListen(card.users.id, optedIn)
+    setActing(false)
   }
 
   if (loading) return <ActivityIndicator style={{ flex: 1 }} color="#E91E8C" />
@@ -53,10 +57,10 @@ export default function DiscoverScreen() {
           <Text style={styles.playText}>{isPlaying ? '⏸ Playing...' : '▶ Play intro'}</Text>
         </Pressable>
         <View style={styles.actions}>
-          <Pressable style={[styles.actionBtn, styles.skip]} onPress={() => handleAction(current, false)}>
+          <Pressable style={[styles.actionBtn, styles.skip]} onPress={() => handleAction(current, false)} disabled={acting}>
             <Text style={styles.skipText}>Skip</Text>
           </Pressable>
-          <Pressable style={[styles.actionBtn, styles.optin]} onPress={() => handleAction(current, true)}>
+          <Pressable style={[styles.actionBtn, styles.optin]} onPress={() => handleAction(current, true)} disabled={acting}>
             <Text style={styles.optinText}>I'm interested</Text>
           </Pressable>
         </View>
