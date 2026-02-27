@@ -22,14 +22,17 @@ jest.mock('../src/lib/supabase', () => ({
 
 test('suspends user and creates review_queue entry on report', async () => {
   const { result } = renderHook(() => useReport())
+  let response: any
   await act(async () => {
-    await result.current.reportUser({ userId: 'bad-user-id', reason: 'harassment' })
+    response = await result.current.reportUser({ userId: 'bad-user-id', reason: 'harassment' })
   })
+  expect(response.success).toBe(true)
   expect(mockInsert).toHaveBeenCalledWith(
     expect.objectContaining({
       user_id: 'bad-user-id',
       reason: 'reported',
       reporter_id: 'reporter-id',
+      flags: { reporter_reason: 'harassment' },
     })
   )
 })
