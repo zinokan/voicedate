@@ -15,7 +15,8 @@ jest.mock('../src/lib/supabase', () => ({
       if (table === 'listens') {
         return {
           select: jest.fn().mockReturnThis(),
-          eq: jest.fn().mockResolvedValue({ data: [], error: null }),
+          eq: jest.fn().mockReturnThis(),
+          gte: jest.fn().mockResolvedValue({ data: [], error: null }),
         }
       }
       return {

@@ -22,10 +22,14 @@ export function useDiscover() {
     const { data: { user } } = await supabase.auth.getUser()
 
     // Get IDs already listened to
+    const todayStart = new Date()
+    todayStart.setHours(0, 0, 0, 0)
+
     const { data: listened } = await supabase
       .from('listens')
       .select('target_id')
       .eq('listener_id', user!.id)
+      .gte('listened_at', todayStart.toISOString())
     const listenedIds = listened?.map((l: any) => l.target_id) ?? []
     setListenCount(listenedIds.length)
 

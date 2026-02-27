@@ -15,7 +15,7 @@ export default function SignUpScreen() {
     if (error) {
       Alert.alert('Error', error.message)
     } else {
-      router.replace('/(onboarding)/record-intro')
+      router.replace('/(onboarding)/profile-setup')
     }
   }
 
