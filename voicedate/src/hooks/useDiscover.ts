@@ -21,17 +21,42 @@ export function useDiscover() {
     setLoading(true)
     const { data: { user } } = await supabase.auth.getUser()
 
-    // Get IDs already listened to
     const todayStart = new Date()
     todayStart.setHours(0, 0, 0, 0)
 
-    const { data: listened } = await supabase
-      .from('listens')
-      .select('target_id')
-      .eq('listener_id', user!.id)
-      .gte('listened_at', todayStart.toISOString())
+    // Parallel: today's listens + current user's preferences
+    const [{ data: listened }, { data: me }] = await Promise.all([
+      supabase
+        .from('listens')
+        .select('target_id')
+        .eq('listener_id', user!.id)
+        .gte('listened_at', todayStart.toISOString()),
+      supabase
+        .from('users')
+        .select('preferences')
+        .eq('id', user!.id)
+        .single(),
+    ])
+
     const listenedIds = listened?.map((l: any) => l.target_id) ?? []
     setListenCount(listenedIds.length)
+
+    // If preferences set, resolve to matching user IDs
+    const prefs: string[] = me?.preferences ?? []
+    let preferredUserIds: string[] | null = null
+    if (prefs.length > 0) {
+      const { data: matching } = await supabase
+        .from('users')
+        .select('id')
+        .in('gender', prefs)
+        .neq('id', user!.id)
+      preferredUserIds = matching?.map((u: any) => u.id) ?? []
+      if (preferredUserIds.length === 0) {
+        setIntros([])
+        setLoading(false)
+        return
+      }
+    }
 
     const query = supabase
       .from('voice_intros')
@@ -42,6 +67,9 @@ export function useDiscover() {
 
     if (listenedIds.length > 0) {
       query.not('user_id', 'in', `(${listenedIds.join(',')})`)
+    }
+    if (preferredUserIds !== null) {
+      query.in('user_id', preferredUserIds)
     }
 
     const { data, error } = await query

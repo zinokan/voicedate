@@ -7,6 +7,19 @@ import { router } from 'expo-router'
 import { Audio } from 'expo-av'
 import { useProfile } from '../../src/hooks/useProfile'
 
+const GENDER_OPTIONS = [
+  { value: 'man',               label: 'Man' },
+  { value: 'woman',             label: 'Woman' },
+  { value: 'nonbinary',         label: 'Nonbinary' },
+  { value: 'prefer_not_to_say', label: 'Prefer not to say' },
+]
+
+const PREF_OPTIONS = [
+  { value: 'man',      label: 'Men' },
+  { value: 'woman',    label: 'Women' },
+  { value: 'nonbinary', label: 'Nonbinary people' },
+]
+
 const STATUS_LABEL: Record<string, { text: string; color: string }> = {
   pending:     { text: 'Under review', color: '#f59e0b' },
   clean:       { text: 'Active',       color: '#10b981' },
@@ -17,14 +30,23 @@ const STATUS_LABEL: Record<string, { text: string; color: string }> = {
 export default function ProfileScreen() {
   const { profile, intro, matchCount, loading, saving, updateProfile, signOut } = useProfile()
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState({ name: '', age: '', city: '', bio: '' })
+  const [draft, setDraft] = useState({ name: '', age: '', city: '', bio: '', gender: '', preferences: [] as string[] })
   const soundRef = useRef<Audio.Sound | null>(null)
   const [playing, setPlaying] = useState(false)
 
   function startEdit() {
     if (!profile) return
-    setDraft({ name: profile.name, age: String(profile.age), city: profile.city, bio: profile.bio })
+    setDraft({ name: profile.name, age: String(profile.age), city: profile.city, bio: profile.bio, gender: profile.gender, preferences: profile.preferences })
     setEditing(true)
+  }
+
+  function togglePref(value: string) {
+    setDraft(d => ({
+      ...d,
+      preferences: d.preferences.includes(value)
+        ? d.preferences.filter(p => p !== value)
+        : [...d.preferences, value],
+    }))
   }
 
   async function saveEdit() {
@@ -37,6 +59,8 @@ export default function ProfileScreen() {
       age: parseInt(draft.age, 10),
       city: draft.city.trim(),
       bio: draft.bio.trim(),
+      gender: draft.gender,
+      preferences: draft.preferences,
     })
     if (ok) setEditing(false)
     else Alert.alert('Error', 'Could not save changes')
@@ -147,6 +171,34 @@ export default function ProfileScreen() {
               multiline
               numberOfLines={3}
             />
+            <Text style={styles.fieldLabel}>I am</Text>
+            <View style={styles.toggleRow}>
+              {GENDER_OPTIONS.map(opt => (
+                <Pressable
+                  key={opt.value}
+                  style={[styles.toggleBtn, draft.gender === opt.value && styles.toggleSelected]}
+                  onPress={() => setDraft(d => ({ ...d, gender: opt.value }))}
+                >
+                  <Text style={[styles.toggleText, draft.gender === opt.value && styles.toggleTextSelected]}>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={styles.fieldLabel}>Looking for <Text style={styles.optional}>(optional)</Text></Text>
+            <View style={[styles.toggleRow, { marginBottom: 16 }]}>
+              {PREF_OPTIONS.map(opt => (
+                <Pressable
+                  key={opt.value}
+                  style={[styles.toggleBtn, draft.preferences.includes(opt.value) && styles.toggleSelected]}
+                  onPress={() => togglePref(opt.value)}
+                >
+                  <Text style={[styles.toggleText, draft.preferences.includes(opt.value) && styles.toggleTextSelected]}>
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
             <Pressable style={styles.saveBtn} onPress={saveEdit} disabled={saving}>
               <Text style={styles.saveBtnText}>{saving ? 'Saving...' : 'Save changes'}</Text>
             </Pressable>
@@ -212,4 +264,12 @@ const styles = StyleSheet.create({
 
   signOutBtn: { marginTop: 8, alignItems: 'center', padding: 16 },
   signOutText: { color: '#ef4444', fontWeight: '600', fontSize: 15 },
+
+  fieldLabel: { fontSize: 14, fontWeight: '600', color: '#333', marginBottom: 10 },
+  optional: { fontWeight: '400', color: '#999' },
+  toggleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
+  toggleBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, borderWidth: 1, borderColor: '#ccc' },
+  toggleSelected: { backgroundColor: '#E91E8C', borderColor: '#E91E8C' },
+  toggleText: { fontSize: 14, color: '#333' },
+  toggleTextSelected: { color: 'white', fontWeight: '600' },
 })

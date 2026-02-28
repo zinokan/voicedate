@@ -7,6 +7,8 @@ export type UserProfile = {
   age: number
   city: string
   bio: string
+  gender: string
+  preferences: string[]
 }
 
 export type ActiveIntro = {
@@ -34,7 +36,7 @@ export function useProfile() {
     const [{ data: profileData }, { data: introData }, { count }] = await Promise.all([
       supabase
         .from('users')
-        .select('id, name, age, city, bio')
+        .select('id, name, age, city, bio, gender, preferences')
         .eq('id', user.id)
         .single(),
       supabase
@@ -57,7 +59,7 @@ export function useProfile() {
     setLoading(false)
   }
 
-  async function updateProfile(updates: Partial<Pick<UserProfile, 'name' | 'age' | 'city' | 'bio'>>) {
+  async function updateProfile(updates: Partial<Pick<UserProfile, 'name' | 'age' | 'city' | 'bio' | 'gender' | 'preferences'>>) {
     if (!profile) return false
     setSaving(true)
     const { error } = await supabase.from('users').update(updates).eq('id', profile.id)
